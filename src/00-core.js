@@ -1,6 +1,6 @@
 'use strict';
 /* Paint Pond: a painting app for small children. No text anywhere, everything is kept on the device. */
-const VERSION='0.1.1',BUILT='2026-11-29 14:57 UTC';
+const VERSION='0.1.2',BUILT='2026-11-29 15:49 UTC';
 const W=1500,H=1200;                    // the sheet in canvas pixels, whatever the screen
 const $=id=>document.getElementById(id);
 const COLORS=['#e53935','#fb8c00','#fdd835','#8bc34a','#2e7d32','#4fc3f7','#1e56c8','#8e44ad','#f06292','#f6c7a0','#7a4f35','#2b2b2b'];

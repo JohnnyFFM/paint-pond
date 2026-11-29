@@ -81,6 +81,24 @@ body.kp{--b:min(11vh,8.6vw)}
 .del::before{content:'';position:absolute;inset:0;border-radius:50%;background:#ef5350;transform:scale(0)}
 .del.hold::before{transform:scale(1);transition:transform 1.5s linear}
 
+/* upright: colours above the sheet, pens below it */
+@media (orientation:portrait){
+  :root{--u:min(15.4vw,8.8vh);--b:min(12.6vw,8.6vh)}
+  body.kp{--b:min(11vw,8.6vh)}
+  #app{flex-direction:column}
+  #cols{grid-template-columns:repeat(6,var(--u));justify-content:center;padding:calc(var(--u)*.08) 0;border-right:0;border-bottom:3px solid rgba(255,255,255,.14)}
+  #stage{min-height:0}
+  #tools{flex-direction:row;padding:calc(var(--b)*.12) 0;border-left:0;border-top:3px solid rgba(255,255,255,.14)}
+  #tools .gap{height:auto;width:calc(var(--b)*.28)}
+  .tb.on{transform:translateY(-14%) scale(1.14)}
+  #gal{flex-direction:column}
+  #gSide{width:auto;height:calc(var(--b)*1.5);flex-direction:row;padding:0 calc(var(--b)*.25);border-right:0;border-bottom:3px solid rgba(255,255,255,.14)}
+  #gFrog{margin-top:0;margin-left:auto;width:calc(var(--b)*1.2)}
+  #gVer{margin:0 0 0 8px}
+  #gMain{min-height:0}
+  #gNew{--t:min(15.5vw,9vh);grid-template-columns:repeat(4,calc(var(--t)*1.25))}
+}
+
 </style>
 </head>
 <body>
@@ -96,7 +114,7 @@ body.kp{--b:min(11vh,8.6vw)}
 <script>
 'use strict';
 /* Paint Pond: a painting app for small children. No text anywhere, everything is kept on the device. */
-const VERSION='0.1.1',BUILT='2026-11-29 14:57 UTC';
+const VERSION='0.1.2',BUILT='2026-11-29 15:49 UTC';
 const W=1500,H=1200;                    // the sheet in canvas pixels, whatever the screen
 const $=id=>document.getElementById(id);
 const COLORS=['#e53935','#fb8c00','#fdd835','#8bc34a','#2e7d32','#4fc3f7','#1e56c8','#8e44ad','#f06292','#f6c7a0','#7a4f35','#2b2b2b'];

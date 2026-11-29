@@ -64,3 +64,21 @@ body.kp{--b:min(11vh,8.6vw)}
 .del svg{position:relative;width:62%;height:62%}
 .del::before{content:'';position:absolute;inset:0;border-radius:50%;background:#ef5350;transform:scale(0)}
 .del.hold::before{transform:scale(1);transition:transform 1.5s linear}
+
+/* upright: colours above the sheet, pens below it */
+@media (orientation:portrait){
+  :root{--u:min(15.4vw,8.8vh);--b:min(12.6vw,8.6vh)}
+  body.kp{--b:min(11vw,8.6vh)}
+  #app{flex-direction:column}
+  #cols{grid-template-columns:repeat(6,var(--u));justify-content:center;padding:calc(var(--u)*.08) 0;border-right:0;border-bottom:3px solid rgba(255,255,255,.14)}
+  #stage{min-height:0}
+  #tools{flex-direction:row;padding:calc(var(--b)*.12) 0;border-left:0;border-top:3px solid rgba(255,255,255,.14)}
+  #tools .gap{height:auto;width:calc(var(--b)*.28)}
+  .tb.on{transform:translateY(-14%) scale(1.14)}
+  #gal{flex-direction:column}
+  #gSide{width:auto;height:calc(var(--b)*1.5);flex-direction:row;padding:0 calc(var(--b)*.25);border-right:0;border-bottom:3px solid rgba(255,255,255,.14)}
+  #gFrog{margin-top:0;margin-left:auto;width:calc(var(--b)*1.2)}
+  #gVer{margin:0 0 0 8px}
+  #gMain{min-height:0}
+  #gNew{--t:min(15.5vw,9vh);grid-template-columns:repeat(4,calc(var(--t)*1.25))}
+}

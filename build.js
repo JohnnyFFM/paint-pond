@@ -33,7 +33,7 @@ fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify({
   description: 'Painting and colouring for small children: pens, colours, templates and a gallery of their own. No reading needed, everything stays on the device.',
   start_url: './', scope: './', id: './',
   display: 'fullscreen', display_override: ['fullscreen', 'standalone'],
-  orientation: 'landscape', background_color: '#0f6f73', theme_color: '#0f6f73', categories: ['kids', 'entertainment'],
+  orientation: 'any', background_color: '#0f6f73', theme_color: '#0f6f73', categories: ['kids', 'entertainment'],
   icons: [
     { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
     { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
