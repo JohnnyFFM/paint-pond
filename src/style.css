@@ -30,6 +30,13 @@ img,svg{pointer-events:none;-webkit-user-drag:none}
   box-shadow:0 calc(var(--b)*.045) 0 rgba(0,0,0,.2);transition:transform .14s cubic-bezier(.3,1.6,.5,1),background .14s}
 .tb svg{width:74%;height:74%;overflow:visible}
 .tb.on{background:#fff;transform:translateX(-14%) scale(1.14);box-shadow:0 0 0 calc(var(--b)*.04) rgba(20,20,20,.5),0 calc(var(--b)*.08) calc(var(--b)*.1) rgba(0,0,0,.35)}
+.tb[hidden]{display:none}
+body.kp{--b:min(11vh,8.6vw)}
+.tb.busy{opacity:.55;animation:kpwait .5s ease-in-out infinite alternate}
+.tb.shake{animation:kpshake .55s}
+@keyframes kpwait{to{transform:scale(.88)}}
+@keyframes kpshake{0%,100%{transform:translateX(0)}15%,55%{transform:translateX(-16%)}35%,75%{transform:translateX(16%)}}
+#fly{position:fixed;z-index:9;border-radius:10px;pointer-events:none;box-shadow:0 0 0 3px rgba(20,20,20,.35),0 12px 30px rgba(0,0,0,.35)}
 .tb.act{background:rgba(255,255,255,.34);border-radius:50%}
 .tb.act:active,.col:active{transform:scale(.92)}
 

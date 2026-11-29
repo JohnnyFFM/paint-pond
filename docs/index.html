@@ -46,6 +46,13 @@ img,svg{pointer-events:none;-webkit-user-drag:none}
   box-shadow:0 calc(var(--b)*.045) 0 rgba(0,0,0,.2);transition:transform .14s cubic-bezier(.3,1.6,.5,1),background .14s}
 .tb svg{width:74%;height:74%;overflow:visible}
 .tb.on{background:#fff;transform:translateX(-14%) scale(1.14);box-shadow:0 0 0 calc(var(--b)*.04) rgba(20,20,20,.5),0 calc(var(--b)*.08) calc(var(--b)*.1) rgba(0,0,0,.35)}
+.tb[hidden]{display:none}
+body.kp{--b:min(11vh,8.6vw)}
+.tb.busy{opacity:.55;animation:kpwait .5s ease-in-out infinite alternate}
+.tb.shake{animation:kpshake .55s}
+@keyframes kpwait{to{transform:scale(.88)}}
+@keyframes kpshake{0%,100%{transform:translateX(0)}15%,55%{transform:translateX(-16%)}35%,75%{transform:translateX(16%)}}
+#fly{position:fixed;z-index:9;border-radius:10px;pointer-events:none;box-shadow:0 0 0 3px rgba(20,20,20,.35),0 12px 30px rgba(0,0,0,.35)}
 .tb.act{background:rgba(255,255,255,.34);border-radius:50%}
 .tb.act:active,.col:active{transform:scale(.92)}
 
@@ -89,7 +96,7 @@ img,svg{pointer-events:none;-webkit-user-drag:none}
 <script>
 'use strict';
 /* Paint Pond: a painting app for small children. No text anywhere, everything is kept on the device. */
-const VERSION='0.1.0',BUILT='2026-11-29 14:07 UTC';
+const VERSION='0.1.1',BUILT='2026-11-29 14:57 UTC';
 const W=1500,H=1200;                    // the sheet in canvas pixels, whatever the screen
 const $=id=>document.getElementById(id);
 const COLORS=['#e53935','#fb8c00','#fdd835','#8bc34a','#2e7d32','#4fc3f7','#1e56c8','#8e44ad','#f06292','#f6c7a0','#7a4f35','#2b2b2b'];
@@ -120,6 +127,7 @@ const SFX={
   nope(){tone(180,.12,{type:'triangle',vol:.07});},
   open(){tone(523,.12,{type:'triangle',vol:.08});tone(784,.16,{type:'triangle',vol:.08,at:.08});},
   page(){tone(784,.1,{type:'triangle',vol:.08});tone(523,.14,{type:'triangle',vol:.08,at:.07});},
+  sent(){[523,659,784,1047].forEach((f,i)=>tone(f,.2,{type:'triangle',vol:.1,at:i*.09}));},
   del(){tone(400,.3,{to:110,type:'triangle',vol:.12});}
 };
 
@@ -469,6 +477,7 @@ const IC={
   gallery:'<rect x="16" y="6" width="42" height="34" rx="4" fill="#fff" transform="rotate(9 37 23)"/><rect x="6" y="18" width="48" height="40" rx="4" fill="#fff"/><circle cx="19" cy="30" r="5" fill="#fdd835"/><path d="M9 55 L25 37 L35 47 L41 41 L51 55Z" fill="#8bc34a"/>',
   back:'<path d="M30 8 L6 32 L30 56 V43 H58 V21 H30Z" fill="#ffd54f"/>',
   trash:'<path d="M17 23 H47 L44 58 H20Z" fill="#fff"/><rect x="12" y="14" width="40" height="9" rx="3" fill="#fff"/><path d="M26 14 V8 H38 V14 M26 30 V51 M32 30 V51 M38 30 V51"/>',
+  send:'<path d="M27 1 H37 V11 H45 L32 24 L19 11 H27Z" fill="#ffd54f"/><rect x="7" y="29" width="50" height="32" rx="5" fill="#ff8a65"/><rect x="15" y="36" width="34" height="19" rx="2" fill="#fff"/><circle cx="23" cy="42" r="3" fill="#fdd835"/><path d="M17 54 L28 44 L35 50 L40 46 L47 54Z" fill="#8bc34a"/>',
   sheet:'<path d="M22 20 V44 M10 32 H34" stroke-width="5" stroke="#9bd0c8"/>'
 };
 const FROG='<g stroke="#2b2b2b" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">'+
@@ -514,6 +523,7 @@ function uiInit(){
   const mk=(id,ic,fn)=>{const b=document.createElement('button');b.className='tb act';b.id=id;b.innerHTML=svgI(IC[ic]);b.addEventListener('click',()=>{if(!drawing()&&!BUSY)fn();});tools.appendChild(b);return b;};
   mk('bUndo','undo',()=>{if(undoStep())SFX.undo();else SFX.nope();});
   mk('bGal','gallery',galOpen);
+  mk('bSend','send',kpSend).hidden=true;                         // only shown when KidsPad answers (55-kidspad.js)
   $('gBack').innerHTML=svgI(IC.back);$('gBack').addEventListener('click',()=>{if(!BUSY){SFX.page();$('gal').hidden=true;}});
   $('gFrog').innerHTML='<svg viewBox="60 80 392 380">'+FROG+'</svg>';
   $('gVer').textContent=VERSION;
@@ -593,6 +603,42 @@ async function newPic(tpl){
   try{await flush();PIC={id:Date.now(),tpl,put:0};await loadSheet(tpl,null);ST.cur=PIC.id;ST.curTpl=tpl;stSave();$('gal').hidden=true;}finally{BUSY=false;}
 }
 
+/* ---------- "off to the photos": handing the picture to KidsPad ----------
+   KidsPad, the children's home screen on the tablet, takes pictures at an address on the tablet itself and shows them under "Photos".
+   This is the only address besides the app's own that is ever contacted, and only when the button is tapped (and once to see whether
+   KidsPad is there). On any other device nobody answers; the button then stays hidden and nothing else happens. */
+const KP={url:'http://127.0.0.1:47816/pictures',there:false,asking:false,busy:false};
+function kpFetch(opt,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  return fetch(KP.url,Object.assign({cache:'no-store',credentials:'omit',signal:c.signal},opt)).finally(()=>clearTimeout(t));}
+async function kpAsk(){
+  if(KP.there||KP.asking)return;KP.asking=true;
+  try{const r=await kpFetch({method:'GET'},1500);
+    if(r.status===204){KP.there=true;document.body.classList.add('kp');$('bSend').hidden=false;fit();}}catch(e){}
+  KP.asking=false;
+}
+async function kpSend(){
+  if(KP.busy)return;KP.busy=true;const b=$('bSend');b.classList.add('busy');let ok=false;
+  try{const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d',{alpha:false});
+    c.fillStyle='#fff';c.fillRect(0,0,W,H);c.drawImage(P.prev,0,0);c.drawImage(P.ln,0,0);       // colour on white, outlines on top
+    const blob=await toBlob(cv,'image/jpeg',.92);cv.width=cv.height=0;
+    if(blob){const r=await kpFetch({method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob},20000);ok=r.status===201;}
+  }catch(e){}
+  b.classList.remove('busy');
+  if(ok){SFX.sent();await kpFly(b);}
+  else{SFX.nope();b.classList.add('shake');await new Promise(r=>setTimeout(r,600));b.classList.remove('shake');}
+  KP.busy=false;
+}
+/* the picture shrinks and flies into the album on the button */
+async function kpFly(b){
+  const from=$('paper').getBoundingClientRect(),to=b.getBoundingClientRect(),t=thumbCanvas();
+  t.id='fly';t.style.left=from.left+'px';t.style.top=from.top+'px';t.style.width=from.width+'px';t.style.height=from.height+'px';document.body.appendChild(t);
+  const dx=to.left+to.width/2-(from.left+from.width/2),dy=to.top+to.height/2-(from.top+from.height/2),s=to.width*.5/from.width;
+  try{await t.animate([{transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1},{transform:'translate('+dx*.25+'px,'+(dy*.25-from.height*.12)+'px) scale(.55) rotate(-6deg)',opacity:1,offset:.4},
+      {transform:'translate('+dx+'px,'+dy+'px) scale('+s+') rotate(8deg)',opacity:.85}],{duration:850,easing:'ease-in'}).finished;}catch(e){}
+  t.remove();
+  try{await b.animate([{transform:'scale(1)'},{transform:'scale(1.35)'},{transform:'scale(.92)'},{transform:'scale(1)'}],{duration:450,easing:'ease-out'}).finished;}catch(e){}
+}
+
 /* ---------- saving all the time, starting up ----------
    The app can be put away or closed at any moment, so every stroke is saved shortly after it ends,
    and at once when the app leaves the screen. There is no save button. */
@@ -619,7 +665,7 @@ async function boot(){
   if(window.ResizeObserver)new ResizeObserver(fit).observe($('stage'));
   for(const ev of ['contextmenu','dragstart','selectstart','gesturestart','dblclick'])document.addEventListener(ev,e=>e.preventDefault());
   document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSync();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSync();else kpAsk();});
   window.addEventListener('pagehide',saveSync);
   window.addEventListener('blur',dropTouch);
   P.onchange=()=>{clearTimeout(saveT);saveT=setTimeout(flush,450);};
@@ -632,7 +678,7 @@ async function boot(){
   else PIC={id:ST.cur||Date.now(),tpl:ST.cur?ST.curTpl||'':'',put:0};   // a sheet that was taken out but not painted on yet comes back empty
   await loadSheet(PIC.tpl,rec?rec.img:null);
   ST.cur=PIC.id;ST.curTpl=PIC.tpl;stSave();
-  BUSY=false;document.body.classList.add('ready');
+  BUSY=false;document.body.classList.add('ready');kpAsk();
 
   // new versions are fetched in the background and used from the next start on; the page never reloads by itself
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});

@@ -10,6 +10,7 @@ const IC={
   gallery:'<rect x="16" y="6" width="42" height="34" rx="4" fill="#fff" transform="rotate(9 37 23)"/><rect x="6" y="18" width="48" height="40" rx="4" fill="#fff"/><circle cx="19" cy="30" r="5" fill="#fdd835"/><path d="M9 55 L25 37 L35 47 L41 41 L51 55Z" fill="#8bc34a"/>',
   back:'<path d="M30 8 L6 32 L30 56 V43 H58 V21 H30Z" fill="#ffd54f"/>',
   trash:'<path d="M17 23 H47 L44 58 H20Z" fill="#fff"/><rect x="12" y="14" width="40" height="9" rx="3" fill="#fff"/><path d="M26 14 V8 H38 V14 M26 30 V51 M32 30 V51 M38 30 V51"/>',
+  send:'<path d="M27 1 H37 V11 H45 L32 24 L19 11 H27Z" fill="#ffd54f"/><rect x="7" y="29" width="50" height="32" rx="5" fill="#ff8a65"/><rect x="15" y="36" width="34" height="19" rx="2" fill="#fff"/><circle cx="23" cy="42" r="3" fill="#fdd835"/><path d="M17 54 L28 44 L35 50 L40 46 L47 54Z" fill="#8bc34a"/>',
   sheet:'<path d="M22 20 V44 M10 32 H34" stroke-width="5" stroke="#9bd0c8"/>'
 };
 const FROG='<g stroke="#2b2b2b" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">'+
@@ -55,6 +56,7 @@ function uiInit(){
   const mk=(id,ic,fn)=>{const b=document.createElement('button');b.className='tb act';b.id=id;b.innerHTML=svgI(IC[ic]);b.addEventListener('click',()=>{if(!drawing()&&!BUSY)fn();});tools.appendChild(b);return b;};
   mk('bUndo','undo',()=>{if(undoStep())SFX.undo();else SFX.nope();});
   mk('bGal','gallery',galOpen);
+  mk('bSend','send',kpSend).hidden=true;                         // only shown when KidsPad answers (55-kidspad.js)
   $('gBack').innerHTML=svgI(IC.back);$('gBack').addEventListener('click',()=>{if(!BUSY){SFX.page();$('gal').hidden=true;}});
   $('gFrog').innerHTML='<svg viewBox="60 80 392 380">'+FROG+'</svg>';
   $('gVer').textContent=VERSION;

@@ -23,7 +23,8 @@ const html = fs.readFileSync(R('src', 'index.html'), 'utf8')
   .replace('/*CSS*/', () => fs.readFileSync(R('src', 'style.css'), 'utf8'))
   .replace('/*JS*/', () => js);
 fs.writeFileSync(path.join(out, 'index.html'), html);
-const far = html.match(/https?:\/\/(?!www\.w3\.org\/2000\/svg)[^"' )]*/);   // the tablet may only load this app's own address
+// the tablet may only load this app's own address; the one exception is KidsPad on the tablet itself (src/55-kidspad.js)
+const far = html.match(/https?:\/\/(?!www\.w3\.org\/2000\/svg|127\.0\.0\.1:47816\/pictures)[^"' )]*/);
 if (far) throw new Error('the page points to another address: ' + far[0]);
 
 for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) if (fs.existsSync(R(f))) fs.copyFileSync(R(f), path.join(out, f)); else console.log('missing ' + f + ' (see make-icons.js)');

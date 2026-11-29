@@ -1,6 +1,6 @@
 'use strict';
 /* Paint Pond: a painting app for small children. No text anywhere, everything is kept on the device. */
-const VERSION='0.1.0',BUILT='2026-11-29 14:07 UTC';
+const VERSION='0.1.1',BUILT='2026-11-29 14:57 UTC';
 const W=1500,H=1200;                    // the sheet in canvas pixels, whatever the screen
 const $=id=>document.getElementById(id);
 const COLORS=['#e53935','#fb8c00','#fdd835','#8bc34a','#2e7d32','#4fc3f7','#1e56c8','#8e44ad','#f06292','#f6c7a0','#7a4f35','#2b2b2b'];
@@ -31,5 +31,6 @@ const SFX={
   nope(){tone(180,.12,{type:'triangle',vol:.07});},
   open(){tone(523,.12,{type:'triangle',vol:.08});tone(784,.16,{type:'triangle',vol:.08,at:.08});},
   page(){tone(784,.1,{type:'triangle',vol:.08});tone(523,.14,{type:'triangle',vol:.08,at:.07});},
+  sent(){[523,659,784,1047].forEach((f,i)=>tone(f,.2,{type:'triangle',vol:.1,at:i*.09}));},
   del(){tone(400,.3,{to:110,type:'triangle',vol:.12});}
 };

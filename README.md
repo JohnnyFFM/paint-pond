@@ -12,6 +12,7 @@ It can be installed as an app from the browser menu ("Install" / "Add to Home Sc
 - Only one finger paints. A hand resting on the glass leaves no mark, and the buttons do nothing while a stroke is being drawn
 - Every stroke is saved by itself; after closing, the picture is there again. Pictures stay on the device (IndexedDB), nothing is sent, shared or downloaded
 - Nothing is loaded from another address: no fonts, no libraries, no statistics
+- On the family tablet a button hands the picture (JPEG, full size) to KidsPad, the children's home screen, at `http://127.0.0.1:47816/pictures`. The button only appears when KidsPad answers there; it is the only other address the app ever contacts
 
 ## Development
 

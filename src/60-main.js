@@ -24,7 +24,7 @@ async function boot(){
   if(window.ResizeObserver)new ResizeObserver(fit).observe($('stage'));
   for(const ev of ['contextmenu','dragstart','selectstart','gesturestart','dblclick'])document.addEventListener(ev,e=>e.preventDefault());
   document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSync();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSync();else kpAsk();});
   window.addEventListener('pagehide',saveSync);
   window.addEventListener('blur',dropTouch);
   P.onchange=()=>{clearTimeout(saveT);saveT=setTimeout(flush,450);};
@@ -37,7 +37,7 @@ async function boot(){
   else PIC={id:ST.cur||Date.now(),tpl:ST.cur?ST.curTpl||'':'',put:0};   // a sheet that was taken out but not painted on yet comes back empty
   await loadSheet(PIC.tpl,rec?rec.img:null);
   ST.cur=PIC.id;ST.curTpl=PIC.tpl;stSave();
-  BUSY=false;document.body.classList.add('ready');
+  BUSY=false;document.body.classList.add('ready');kpAsk();
 
   // new versions are fetched in the background and used from the next start on; the page never reloads by itself
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
