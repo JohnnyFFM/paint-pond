@@ -20,7 +20,6 @@ function saveSync(){                                              // when the ap
 async function boot(){
   if(location.hash==='#icon'||location.hash==='#iconm'){document.body.className='icon';document.body.innerHTML=iconSvg(location.hash==='#iconm');return;}
   paintInit();uiInit();fit();
-  goFullscreenOnFirstTouch();
   window.addEventListener('resize',fit);
   if(window.ResizeObserver)new ResizeObserver(fit).observe($('stage'));
   for(const ev of ['contextmenu','dragstart','selectstart','gesturestart','dblclick'])document.addEventListener(ev,e=>e.preventDefault());
