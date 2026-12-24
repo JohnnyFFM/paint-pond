@@ -1,4 +1,4 @@
-:root{--ink:#e53935;--u:min(15.4vh,8.8vw);--b:min(12.6vh,8.6vw)}
+:root{--ink:#e53935;--u:min(13.2vh,8.8vw);--b:min(12.6vh,8.6vw)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;position:fixed;inset:0;background:#0f6f73;
   touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -67,10 +67,10 @@ body.kp{--b:min(11vh,8.6vw)}
 
 /* upright: colours above the sheet, pens below it */
 @media (orientation:portrait){
-  :root{--u:min(15.4vw,8.8vh);--b:min(12.6vw,8.6vh)}
+  :root{--u:min(13.2vw,8.8vh);--b:min(12.6vw,8.6vh)}
   body.kp{--b:min(11vw,8.6vh)}
   #app{flex-direction:column}
-  #cols{grid-template-columns:repeat(6,var(--u));justify-content:center;padding:calc(var(--u)*.08) 0;border-right:0;border-bottom:3px solid rgba(255,255,255,.14)}
+  #cols{grid-template-columns:repeat(7,var(--u));justify-content:center;padding:calc(var(--u)*.08) 0;border-right:0;border-bottom:3px solid rgba(255,255,255,.14)}
   #stage{min-height:0}
   #tools{flex-direction:row;padding:calc(var(--b)*.12) 0;border-left:0;border-top:3px solid rgba(255,255,255,.14)}
   #tools .gap{height:auto;width:calc(var(--b)*.28)}

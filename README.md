@@ -6,7 +6,7 @@ A painting and colouring app for small children who cannot read yet. Everything 
 
 It can be installed as an app from the browser menu ("Install" / "Add to Home Screen") and then runs fullscreen and offline.
 
-- Three pens (pencil, felt pen, brush), a paint bucket, an eraser, twelve colours, undo
+- Three pens (pencil, felt pen, brush), a paint bucket, an eraser, fourteen colours, undo
 - Twelve colouring templates. On a template a stroke stays inside the area it began in, and the bucket fills one area
 - A gallery of the child's own pictures: tap one to go on painting. A fresh sheet never deletes anything; a picture is only removed by holding its bin for a second and a half
 - Only one finger paints. A hand resting on the glass leaves no mark, and the buttons do nothing while a stroke is being drawn
