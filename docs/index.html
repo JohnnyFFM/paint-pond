@@ -67,6 +67,12 @@ body.kp{--b:min(11vh,8.6vw)}
 #gNew{--t:min(14.4vh,8.6vw);display:grid;grid-template-columns:repeat(7,calc(var(--t)*1.25));grid-auto-rows:var(--t);justify-content:center}
 .strip{display:flex;gap:calc(var(--t)*.11);padding:calc(var(--t)*.06) calc(var(--t)*.14);overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior:contain;scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
+/* the templates from KidsPad: one row to swipe through, centred while it fits; the child's own pictures give up a little room for it */
+#gKp{--t:min(14.4vh,8.6vw)}
+#gKp[hidden]{display:none}
+#gKp::before,#gKp::after{content:'';margin:auto}
+#gal.kpt #gMain{--t:min(18.5vh,19vw);gap:1.6vh}
+#gal.kpt .strip.two{padding-top:1.8vh}
 .strip.two{display:grid;grid-auto-flow:column;grid-template-rows:var(--t) var(--t);grid-auto-columns:calc(var(--t)*1.25);min-height:calc(var(--t)*2.25);
   border-top:3px solid rgba(255,255,255,.14);padding-top:2.6vh}
 .tile{flex:none;position:relative;width:calc(var(--t)*1.25);height:var(--t);background:#fff;border-radius:calc(var(--t)*.07);touch-action:pan-x;
@@ -97,6 +103,7 @@ body.kp{--b:min(11vh,8.6vw)}
   #gVer{margin:0 0 0 8px}
   #gMain{min-height:0}
   #gNew{--t:min(15.5vw,9vh);grid-template-columns:repeat(4,calc(var(--t)*1.25))}
+  #gKp{--t:min(15.5vw,9vh)}
 }
 
 </style>
@@ -109,12 +116,12 @@ body.kp{--b:min(11vh,8.6vw)}
 </div>
 <div id="gal" hidden>
   <div id="gSide"><button class="tb act" id="gBack"></button><div id="gFrog"></div><div id="gVer"></div></div>
-  <div id="gMain"><div class="strip" id="gNew"></div><div class="strip two" id="gPics"></div></div>
+  <div id="gMain"><div class="strip" id="gNew"></div><div class="strip" id="gKp" hidden></div><div class="strip two" id="gPics"></div></div>
 </div>
 <script>
 'use strict';
 /* Paint Pond: a painting app for small children. No text anywhere, everything is kept on the device. */
-const VERSION='0.1.5',BUILT='2026-12-24 18:34 UTC';
+const VERSION='0.1.6',BUILT='2026-12-25 11:06 UTC';
 const W=1500,H=1200;                    // the sheet in canvas pixels, whatever the screen
 const $=id=>document.getElementById(id);
 const COLORS=['#e53935','#fb8c00','#fdd835','#8bc34a','#2e7d32','#4fc3f7','#1e56c8','#8e44ad','#f06292','#f6c7a0','#7a4f35','#2b2b2b','#9e9e9e','#ffffff'];
@@ -151,23 +158,27 @@ const SFX={
 
 /* ---------- the pictures, kept in IndexedDB on the device ----------
    A picture is {id, t, tpl, img, thumb}: id = when it was begun, tpl = the template it colours in ('' for a blank sheet),
-   img = the colour layer as PNG, thumb = a small view for the gallery. Without IndexedDB the pictures only live until the app closes. */
-const DB={db:null,mem:new Map(),
+   img = the colour layer as PNG, thumb = a small view for the gallery. Without IndexedDB the pictures only live until the app closes.
+   A second shelf, 'tpls', keeps the colouring templates that came from KidsPad (55-kidspad.js), so they are there without asking again. */
+const DB={db:null,mem:new Map(),tmem:new Map(),
   open(){return new Promise(res=>{let done=0;const fin=ok=>{if(!done){done=1;res(ok);}};
-    try{const r=indexedDB.open('paintpond',1);
-      r.onupgradeneeded=()=>{r.result.createObjectStore('pics',{keyPath:'id'});};
+    try{const r=indexedDB.open('paintpond',2);
+      r.onupgradeneeded=()=>{const d=r.result;for(const s of ['pics','tpls'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'});};
       r.onsuccess=()=>{DB.db=r.result;DB.db.onversionchange=()=>{};fin(true);};
-      r.onerror=r.onblocked=()=>fin(false);}catch(e){fin(false);}
+      r.onerror=()=>fin(false);}catch(e){fin(false);}
     setTimeout(()=>fin(false),4000);});},
-  run(mode,fn){return new Promise(res=>{
-    try{const t=DB.db.transaction('pics',mode),q=fn(t.objectStore('pics'));let out;
+  run(mode,fn,shelf){return new Promise(res=>{
+    try{const t=DB.db.transaction(shelf||'pics',mode),q=fn(t.objectStore(shelf||'pics'));let out;
       if(q)q.onsuccess=()=>{out=q.result;};
       t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>res(undefined);}catch(e){res(undefined);}});},
   put(p){if(!DB.db){DB.mem.set(p.id,p);return Promise.resolve();}return DB.run('readwrite',s=>s.put(p));},
   get(id){if(!DB.db)return Promise.resolve(DB.mem.get(id));return DB.run('readonly',s=>s.get(id));},
   del(id){if(!DB.db){DB.mem.delete(id);return Promise.resolve();}return DB.run('readwrite',s=>s.delete(id));},
   all(){const sort=a=>(a||[]).sort((x,y)=>y.id-x.id);          // newest first
-    if(!DB.db)return Promise.resolve(sort([...DB.mem.values()]));return DB.run('readonly',s=>s.getAll()).then(sort);}
+    if(!DB.db)return Promise.resolve(sort([...DB.mem.values()]));return DB.run('readonly',s=>s.getAll()).then(sort);},
+  tPut(x){if(!DB.db){DB.tmem.set(x.id,x);return Promise.resolve();}return DB.run('readwrite',s=>s.put(x),'tpls');},
+  tDel(id){if(!DB.db){DB.tmem.delete(id);return Promise.resolve();}return DB.run('readwrite',s=>s.delete(id),'tpls');},
+  tAll(){if(!DB.db)return Promise.resolve([...DB.tmem.values()]);return DB.run('readonly',s=>s.getAll(),'tpls').then(a=>a||[]);}
 };
 
 /* ---------- areas of a sheet, free of the browser so they can be tested with node (test-regions.js) ---------- */
@@ -362,6 +373,20 @@ const TPL=(()=>{
   return {order,svg,url};
 })();
 
+/* Templates that came from KidsPad (55-kidspad.js) live here: XT maps "kp:" + name to {id, type, rev, pos, img, thumb, gone}.
+   img is the file as it arrived (SVG or PNG), thumb a small view for the picker. They are pictures like the built-in ones:
+   the areas are found from the pixels, so any black-on-white line drawing works. gone = KidsPad no longer offers it;
+   it is kept only as long as one of the child's pictures still colours it in. */
+const XT=new Map();
+const tplHas=k=>!!(TPL.svg[k]||XT.has(k));
+function tplImage(k){return TPL.url[k]?loadImage(TPL.url[k]):blobImage(XT.get(k).img);}
+/* draws a template onto a white sheet of w x h; a picture of another shape is fitted in whole, not stretched */
+function tplDraw(c,im,w,h){
+  const iw=im.naturalWidth||im.width||0,ih=im.naturalHeight||im.height||0;c.fillStyle='#fff';c.fillRect(0,0,w,h);
+  if(!(iw>0&&ih>0)||Math.abs(iw/ih-w/h)<.01){c.drawImage(im,0,0,w,h);return;}
+  const k=Math.min(w/iw,h/ih);c.drawImage(im,(w-iw*k)/2,(h-ih*k)/2,iw*k,ih*k);
+}
+
 /* ---------- the sheet: colour layer, outlines on top, strokes, filling, undo ----------
    cv   the colour layer the child paints on (always opaque, white where nothing is)
    ln   the outlines of the template, lying on top, never painted on
@@ -386,14 +411,15 @@ function dropUndo(){for(const u of P.undo)u.cv.width=u.cv.height=0;P.undo=[];P.u
 
 /* Puts a picture on the sheet: tpl = template ('' for none), blob = the saved colour layer or null for a fresh sheet. */
 async function loadSheet(tpl,blob){
-  dropUndo();P.masks.clear();P.s=null;P.tpl=TPL.svg[tpl]?tpl:'';P.lab=null;P.box=null;P.dirty=false;
-  let im=null;if(blob)try{im=await blobImage(blob);}catch(e){}
+  dropUndo();P.masks.clear();P.s=null;P.tpl=tplHas(tpl)?tpl:'';P.lab=null;P.box=null;P.dirty=false;
+  let im=null,lines=null;if(blob)try{im=await blobImage(blob);}catch(e){}
+  if(P.tpl)try{lines=await tplImage(P.tpl);}catch(e){P.tpl='';}                     // a template that cannot be read leaves a plain sheet
   P.pctx.fillStyle='#fff';P.pctx.fillRect(0,0,W,H);if(im)P.pctx.drawImage(im,0,0,W,H);
   P.ctx.drawImage(P.prev,0,0);
   P.lctx.clearRect(0,0,W,H);
   if(P.tpl){
     const o=document.createElement('canvas');o.width=W;o.height=H;const oc=o.getContext('2d',{willReadFrequently:true});
-    oc.drawImage(await loadImage(TPL.url[P.tpl]),0,0,W,H);
+    tplDraw(oc,lines,W,H);
     const img=oc.getImageData(0,0,W,H),d=img.data,line=new Uint8Array(W*H);
     const lr=parseInt(LINE.slice(1,3),16),lg=parseInt(LINE.slice(3,5),16),lb=parseInt(LINE.slice(5,7),16),top=255-(lr*.3+lg*.59+lb*.11);
     for(let i=0,p=0;p<W*H;i+=4,p++){                        // white becomes clear, dark becomes outline
@@ -594,6 +620,9 @@ async function galBuild(){
   const top=$('gNew'),own=$('gPics');top.textContent='';own.textContent='';
   const blank=tile('new');blank.innerHTML=svgI(IC.sheet,44);blank.addEventListener('click',()=>newPic(''));top.appendChild(blank);
   for(const k of TPL.order){const t=tile('new',TPL.url[k]);t.addEventListener('click',()=>newPic(k));top.appendChild(t);}
+  const kp=$('gKp'),xs=[...XT.values()].filter(x=>!x.gone&&x.thumb).sort((a,b)=>a.pos-b.pos);kp.textContent='';       // the templates the parents sent through KidsPad
+  for(const x of xs){const u=URL.createObjectURL(x.thumb);galUrls.push(u);const t=tile('new',u);t.addEventListener('click',()=>newPic(x.id));kp.appendChild(t);}
+  kp.hidden=!xs.length;$('gal').classList.toggle('kpt',xs.length>0);
   for(const rec of await DB.all()){
     if(!rec.thumb)continue;const u=URL.createObjectURL(rec.thumb);galUrls.push(u);
     const t=tile('pic'+(PIC&&rec.id===PIC.id?' cur':''),u);t.addEventListener('click',()=>openPic(rec));
@@ -609,7 +638,7 @@ async function galBuild(){
 }
 async function galOpen(){
   if(BUSY)return;BUSY=true;SFX.open();
-  try{await flush();await galBuild();$('gNew').scrollLeft=0;$('gPics').scrollLeft=0;$('gal').hidden=false;}finally{BUSY=false;}
+  try{await flush();await galBuild();$('gNew').scrollLeft=0;$('gKp').scrollLeft=0;$('gPics').scrollLeft=0;$('gal').hidden=false;}finally{BUSY=false;}
 }
 async function openPic(rec){
   if(BUSY)return;BUSY=true;SFX.page();
@@ -623,23 +652,55 @@ async function newPic(tpl){
 
 /* ---------- "off to the photos": handing the picture to KidsPad ----------
    KidsPad, the children's home screen on the tablet, takes pictures at an address on the tablet itself and shows them under "Photos".
-   This is the only address besides the app's own that is ever contacted, and only when the button is tapped (and once to see whether
-   KidsPad is there). On any other device nobody answers; the button then stays hidden and nothing else happens. */
-const KP={url:'http://127.0.0.1:47816/pictures',there:false,asking:false,busy:false};
-function kpFetch(opt,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
-  return fetch(KP.url,Object.assign({cache:'no-store',credentials:'omit',signal:c.signal},opt)).finally(()=>clearTimeout(t));}
+   This is the only address besides the app's own that is ever contacted: when the button is tapped, and to see whether KidsPad is there
+   and which colouring templates it has. On any other device nobody answers; the button then stays hidden and nothing else happens. */
+const KP={base:'http://127.0.0.1:47816',there:false,asking:false,busy:false,sync:false,last:0};
+function kpFetch(path,opt,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  return fetch(KP.base+path,Object.assign({cache:'no-store',credentials:'omit',signal:c.signal},opt)).finally(()=>clearTimeout(t));}
 async function kpAsk(){
   if(KP.there||KP.asking)return;KP.asking=true;
-  try{const r=await kpFetch({method:'GET'},1500);
+  try{const r=await kpFetch('/pictures',{method:'GET'},1500);
     if(r.status===204){KP.there=true;document.body.classList.add('kp');$('bSend').hidden=false;fit();}}catch(e){}
   KP.asking=false;
+}
+/* ---------- colouring templates from KidsPad ----------
+   Parents add templates in KidsPad; it offers them at the same address:
+     GET /templates        {"templates":[{"id":"fire-truck","type":"svg","rev":"3f9a"}, ...]}   in the order to show them
+     GET /templates/<id>   the file itself, SVG or PNG (the format is described in TEMPLATES.md)
+   id: lowercase letters, digits and hyphens. rev: any short text that changes when the file changes.
+   Each file is fetched once and kept on the tablet. A template KidsPad no longer lists disappears from the picker,
+   but stays as long as one of the child's pictures colours it in. Nothing of this is ever sent anywhere. */
+const KP_ID=/^[a-z0-9][a-z0-9-]{0,63}$/,KP_MAX=8*1024*1024;
+async function kpTemplates(){
+  if(!KP.there||KP.sync||Date.now()-KP.last<20000)return;KP.sync=true;KP.last=Date.now();let changed=false;
+  try{
+    const r=await kpFetch('/templates',{method:'GET'},4000);if(r.status!==200)return;
+    const j=await r.json(),want=new Map();
+    for(const t of (j&&Array.isArray(j.templates)?j.templates:[]).slice(0,200))
+      if(t&&KP_ID.test(t.id)&&(t.type==='svg'||t.type==='png')&&!want.has('kp:'+t.id))want.set('kp:'+t.id,{name:t.id,type:t.type,rev:String(t.rev||'').slice(0,64),pos:want.size});
+    for(const x of XT.values())if(!want.has(x.id)&&!x.gone){x.gone=1;await DB.tPut(x);changed=true;}
+    for(const [id,t] of want){const cur=XT.get(id);
+      if(cur&&cur.rev===t.rev&&cur.type===t.type){if(cur.gone||cur.pos!==t.pos){cur.gone=0;cur.pos=t.pos;await DB.tPut(cur);changed=true;}continue;}
+      try{const f=await kpFetch('/templates/'+t.name,{method:'GET'},20000);if(f.status!==200)continue;
+        const buf=await f.arrayBuffer();if(!buf.byteLength||buf.byteLength>KP_MAX)continue;
+        const img=new Blob([buf],{type:t.type==='svg'?'image/svg+xml':'image/png'}),im=await blobImage(img);     // a file that is no picture stops here
+        const cv=document.createElement('canvas');cv.width=400;cv.height=320;const c=cv.getContext('2d',{alpha:false});c.imageSmoothingQuality='high';tplDraw(c,im,400,320);
+        const thumb=await toBlob(cv,'image/png');cv.width=cv.height=0;if(im.close)im.close();if(!thumb)continue;
+        const x={id,type:t.type,rev:t.rev,pos:t.pos,img,thumb,gone:0};await DB.tPut(x);XT.set(id,x);changed=true;
+      }catch(e){}}
+    const gone=[...XT.values()].filter(x=>x.gone);
+    if(gone.length){const used=new Set((await DB.all()).map(p=>p.tpl));if(PIC)used.add(PIC.tpl);
+      for(const x of gone)if(!used.has(x.id)){await DB.tDel(x.id);XT.delete(x.id);}}
+  }catch(e){}
+  finally{KP.sync=false;}
+  if(changed&&!$('gal').hidden&&!BUSY){BUSY=true;try{await galBuild();}finally{BUSY=false;}}
 }
 async function kpSend(){
   if(KP.busy)return;KP.busy=true;const b=$('bSend');b.classList.add('busy');let ok=false;
   try{const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d',{alpha:false});
     c.fillStyle='#fff';c.fillRect(0,0,W,H);c.drawImage(P.prev,0,0);c.drawImage(P.ln,0,0);       // colour on white, outlines on top
     const blob=await toBlob(cv,'image/jpeg',.92);cv.width=cv.height=0;
-    if(blob){const r=await kpFetch({method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob},20000);ok=r.status===201;}
+    if(blob){const r=await kpFetch('/pictures',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob},20000);ok=r.status===201;}
   }catch(e){}
   b.classList.remove('busy');
   if(ok){SFX.sent();await kpFly(b);}
@@ -683,20 +744,21 @@ async function boot(){
   if(window.ResizeObserver)new ResizeObserver(fit).observe($('stage'));
   for(const ev of ['contextmenu','dragstart','selectstart','gesturestart','dblclick'])document.addEventListener(ev,e=>e.preventDefault());
   document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSync();else kpAsk();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSync();else kpAsk().then(kpTemplates);});
   window.addEventListener('pagehide',saveSync);
   window.addEventListener('blur',dropTouch);
   P.onchange=()=>{clearTimeout(saveT);saveT=setTimeout(flush,450);};
 
   await DB.open();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
+  for(const x of await DB.tAll())if(x&&x.id&&x.img)XT.set(x.id,x);         // templates that came from KidsPad earlier
   let rec=ST.cur?await DB.get(ST.cur):null;
   if(!rec&&!ST.cur){const all=await DB.all();rec=all[0]||null;}
   if(rec)PIC={id:rec.id,tpl:rec.tpl||'',put:0};
   else PIC={id:ST.cur||Date.now(),tpl:ST.cur?ST.curTpl||'':'',put:0};   // a sheet that was taken out but not painted on yet comes back empty
   await loadSheet(PIC.tpl,rec?rec.img:null);
   ST.cur=PIC.id;ST.curTpl=PIC.tpl;stSave();
-  BUSY=false;document.body.classList.add('ready');kpAsk();
+  BUSY=false;document.body.classList.add('ready');kpAsk().then(kpTemplates);
 
   // new versions are fetched in the background and used from the next start on; the page never reloads by itself
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});

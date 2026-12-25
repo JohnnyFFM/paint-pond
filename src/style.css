@@ -51,6 +51,12 @@ body.kp{--b:min(11vh,8.6vw)}
 #gNew{--t:min(14.4vh,8.6vw);display:grid;grid-template-columns:repeat(7,calc(var(--t)*1.25));grid-auto-rows:var(--t);justify-content:center}
 .strip{display:flex;gap:calc(var(--t)*.11);padding:calc(var(--t)*.06) calc(var(--t)*.14);overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior:contain;scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
+/* the templates from KidsPad: one row to swipe through, centred while it fits; the child's own pictures give up a little room for it */
+#gKp{--t:min(14.4vh,8.6vw)}
+#gKp[hidden]{display:none}
+#gKp::before,#gKp::after{content:'';margin:auto}
+#gal.kpt #gMain{--t:min(18.5vh,19vw);gap:1.6vh}
+#gal.kpt .strip.two{padding-top:1.8vh}
 .strip.two{display:grid;grid-auto-flow:column;grid-template-rows:var(--t) var(--t);grid-auto-columns:calc(var(--t)*1.25);min-height:calc(var(--t)*2.25);
   border-top:3px solid rgba(255,255,255,.14);padding-top:2.6vh}
 .tile{flex:none;position:relative;width:calc(var(--t)*1.25);height:var(--t);background:#fff;border-radius:calc(var(--t)*.07);touch-action:pan-x;
@@ -81,4 +87,5 @@ body.kp{--b:min(11vh,8.6vw)}
   #gVer{margin:0 0 0 8px}
   #gMain{min-height:0}
   #gNew{--t:min(15.5vw,9vh);grid-template-columns:repeat(4,calc(var(--t)*1.25))}
+  #gKp{--t:min(15.5vw,9vh)}
 }

@@ -22,14 +22,15 @@ function dropUndo(){for(const u of P.undo)u.cv.width=u.cv.height=0;P.undo=[];P.u
 
 /* Puts a picture on the sheet: tpl = template ('' for none), blob = the saved colour layer or null for a fresh sheet. */
 async function loadSheet(tpl,blob){
-  dropUndo();P.masks.clear();P.s=null;P.tpl=TPL.svg[tpl]?tpl:'';P.lab=null;P.box=null;P.dirty=false;
-  let im=null;if(blob)try{im=await blobImage(blob);}catch(e){}
+  dropUndo();P.masks.clear();P.s=null;P.tpl=tplHas(tpl)?tpl:'';P.lab=null;P.box=null;P.dirty=false;
+  let im=null,lines=null;if(blob)try{im=await blobImage(blob);}catch(e){}
+  if(P.tpl)try{lines=await tplImage(P.tpl);}catch(e){P.tpl='';}                     // a template that cannot be read leaves a plain sheet
   P.pctx.fillStyle='#fff';P.pctx.fillRect(0,0,W,H);if(im)P.pctx.drawImage(im,0,0,W,H);
   P.ctx.drawImage(P.prev,0,0);
   P.lctx.clearRect(0,0,W,H);
   if(P.tpl){
     const o=document.createElement('canvas');o.width=W;o.height=H;const oc=o.getContext('2d',{willReadFrequently:true});
-    oc.drawImage(await loadImage(TPL.url[P.tpl]),0,0,W,H);
+    tplDraw(oc,lines,W,H);
     const img=oc.getImageData(0,0,W,H),d=img.data,line=new Uint8Array(W*H);
     const lr=parseInt(LINE.slice(1,3),16),lg=parseInt(LINE.slice(3,5),16),lb=parseInt(LINE.slice(5,7),16),top=255-(lr*.3+lg*.59+lb*.11);
     for(let i=0,p=0;p<W*H;i+=4,p++){                        // white becomes clear, dark becomes outline

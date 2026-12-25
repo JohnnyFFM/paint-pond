@@ -109,6 +109,9 @@ async function galBuild(){
   const top=$('gNew'),own=$('gPics');top.textContent='';own.textContent='';
   const blank=tile('new');blank.innerHTML=svgI(IC.sheet,44);blank.addEventListener('click',()=>newPic(''));top.appendChild(blank);
   for(const k of TPL.order){const t=tile('new',TPL.url[k]);t.addEventListener('click',()=>newPic(k));top.appendChild(t);}
+  const kp=$('gKp'),xs=[...XT.values()].filter(x=>!x.gone&&x.thumb).sort((a,b)=>a.pos-b.pos);kp.textContent='';       // the templates the parents sent through KidsPad
+  for(const x of xs){const u=URL.createObjectURL(x.thumb);galUrls.push(u);const t=tile('new',u);t.addEventListener('click',()=>newPic(x.id));kp.appendChild(t);}
+  kp.hidden=!xs.length;$('gal').classList.toggle('kpt',xs.length>0);
   for(const rec of await DB.all()){
     if(!rec.thumb)continue;const u=URL.createObjectURL(rec.thumb);galUrls.push(u);
     const t=tile('pic'+(PIC&&rec.id===PIC.id?' cur':''),u);t.addEventListener('click',()=>openPic(rec));
@@ -124,7 +127,7 @@ async function galBuild(){
 }
 async function galOpen(){
   if(BUSY)return;BUSY=true;SFX.open();
-  try{await flush();await galBuild();$('gNew').scrollLeft=0;$('gPics').scrollLeft=0;$('gal').hidden=false;}finally{BUSY=false;}
+  try{await flush();await galBuild();$('gNew').scrollLeft=0;$('gKp').scrollLeft=0;$('gPics').scrollLeft=0;$('gal').hidden=false;}finally{BUSY=false;}
 }
 async function openPic(rec){
   if(BUSY)return;BUSY=true;SFX.page();

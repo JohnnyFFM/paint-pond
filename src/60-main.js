@@ -24,20 +24,21 @@ async function boot(){
   if(window.ResizeObserver)new ResizeObserver(fit).observe($('stage'));
   for(const ev of ['contextmenu','dragstart','selectstart','gesturestart','dblclick'])document.addEventListener(ev,e=>e.preventDefault());
   document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSync();else kpAsk();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSync();else kpAsk().then(kpTemplates);});
   window.addEventListener('pagehide',saveSync);
   window.addEventListener('blur',dropTouch);
   P.onchange=()=>{clearTimeout(saveT);saveT=setTimeout(flush,450);};
 
   await DB.open();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
+  for(const x of await DB.tAll())if(x&&x.id&&x.img)XT.set(x.id,x);         // templates that came from KidsPad earlier
   let rec=ST.cur?await DB.get(ST.cur):null;
   if(!rec&&!ST.cur){const all=await DB.all();rec=all[0]||null;}
   if(rec)PIC={id:rec.id,tpl:rec.tpl||'',put:0};
   else PIC={id:ST.cur||Date.now(),tpl:ST.cur?ST.curTpl||'':'',put:0};   // a sheet that was taken out but not painted on yet comes back empty
   await loadSheet(PIC.tpl,rec?rec.img:null);
   ST.cur=PIC.id;ST.curTpl=PIC.tpl;stSave();
-  BUSY=false;document.body.classList.add('ready');kpAsk();
+  BUSY=false;document.body.classList.add('ready');kpAsk().then(kpTemplates);
 
   // new versions are fetched in the background and used from the next start on; the page never reloads by itself
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});

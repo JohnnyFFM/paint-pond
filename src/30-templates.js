@@ -135,3 +135,17 @@ const TPL=(()=>{
     url[k]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg[k]);}
   return {order,svg,url};
 })();
+
+/* Templates that came from KidsPad (55-kidspad.js) live here: XT maps "kp:" + name to {id, type, rev, pos, img, thumb, gone}.
+   img is the file as it arrived (SVG or PNG), thumb a small view for the picker. They are pictures like the built-in ones:
+   the areas are found from the pixels, so any black-on-white line drawing works. gone = KidsPad no longer offers it;
+   it is kept only as long as one of the child's pictures still colours it in. */
+const XT=new Map();
+const tplHas=k=>!!(TPL.svg[k]||XT.has(k));
+function tplImage(k){return TPL.url[k]?loadImage(TPL.url[k]):blobImage(XT.get(k).img);}
+/* draws a template onto a white sheet of w x h; a picture of another shape is fitted in whole, not stretched */
+function tplDraw(c,im,w,h){
+  const iw=im.naturalWidth||im.width||0,ih=im.naturalHeight||im.height||0;c.fillStyle='#fff';c.fillRect(0,0,w,h);
+  if(!(iw>0&&ih>0)||Math.abs(iw/ih-w/h)<.01){c.drawImage(im,0,0,w,h);return;}
+  const k=Math.min(w/iw,h/ih);c.drawImage(im,(w-iw*k)/2,(h-ih*k)/2,iw*k,ih*k);
+}
